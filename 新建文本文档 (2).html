@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LifeOS - 人生操作系统 | 数字遗嘱与人生管理</title>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #0a0f2a, #070b1a);
+            color: #eef4ff;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        /* 毛玻璃效果 */
+        .glass {
+            background: rgba(15, 25, 45, 0.55);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 28px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 20px 24px 40px;
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(8, 12, 25, 0.9);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(0, 212, 255, 0.3);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 16px 20px;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: #8e9aaf;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: none;
+            border: none;
+            font-family: inherit;
+        }
+
+        .nav-item i {
+            font-size: 24px;
+        }
+
+        .nav-item.active {
+            color: #00d4ff;
+            text-shadow: 0 0 6px #00d4ff;
+        }
+
+        /* 模块面板 */
+        .module-panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .module-panel.active-panel {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        h1, h2, h3 {
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .card {
+            background: rgba(20, 30, 55, 0.5);
+            backdrop-filter: blur(8px);
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00b4ff, #8a2be2);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(0,212,255,0.5);
+            padding: 8px 16px;
+            border-radius: 30px;
+            color: #ccdeff;
+            cursor: pointer;
+        }
+
+        .badge {
+            background: #00d4ff20;
+            color: #7ae9ff;
+            border-radius: 40px;
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        /* 四象限网格 */
+        .quadrant-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .quadrant {
+            background: #0e162eb3;
+            border-radius: 20px;
+            padding: 12px;
+            min-height: 200px;
+        }
+
+        .task-item {
+            background: #1e2a44;
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 40px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        /* 雷达图canvas */
+        canvas {
+            max-width: 100%;
+            background: #0a0f2a;
+            border-radius: 20px;
+        }
+
+        @media (max-width: 700px) {
+            .quadrant-grid {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 六个模块 -->
+    <div id="dashboard" class="module-panel active-panel">
+        <div class="card" style="text-align:center">
+            <h1><i class="fas fa-brain"></i> LifeOS · 人生仪表盘</h1>
+            <p>你的数字人生总览，轻触管理每一个维度</p>
+        </div>
+        <div class="card">
+            <h3>📈 核心指标</h3>
+            <div style="display:flex; flex-wrap:wrap; gap:24px; justify-content:space-between; margin-top:16px;">
+                <div><i class="fas fa-users"></i> 人际关系健康度 <strong id="healthScore">78</strong>分</div>
+                <div><i class="fas fa-chart-line"></i> 生涯完成度 <strong id="careerProgress">45</strong>%</div>
+                <div><i class="fas fa-hourglass-half"></i> 断舍离节省 <strong id="savedHours">127</strong>小时</div>
+                <div><i class="fas fa-pills"></i> 后悔药服用 <strong id="pillsCount">3</strong>次</div>
+            </div>
+        </div>
+        <div class="card" style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-primary" data-nav="relations"><i class="fas fa-star-of-life"></i> 人际关系星图</button>
+            <button class="btn-primary" data-nav="career"><i class="fas fa-map"></i> 生涯可视化</button>
+            <button class="btn-primary" data-nav="declutter"><i class="fas fa-trash-alt"></i> 断舍离矩阵</button>
+            <button class="btn-primary" data-nav="regret"><i class="fas fa-capsules"></i> 后悔药</button>
+            <button class="btn-primary" data-nav="will"><i class="fas fa-ghost"></i> 数字遗嘱</button>
+        </div>
+    </div>
+
+    <!-- 人际关系模块 -->
+    <div id="relations" class="module-panel">
+        <div class="card"><h2><i class="fas fa-user-friends"></i> 人际关系星图</h2><p>维护你的情感宇宙</p></div>
+        <div class="card" id="relationListContainer"></div>
+        <div class="card"><button class="btn-secondary" id="addRelationBtn">+ 添加新关系</button> <button id="genReportBtn" class="btn-secondary">生成健康报告</button></div>
+        <div id="relationChartCanvas" style="text-align:center"><canvas id="starMapCanvas" width="300" height="300" style="max-width:100%; background:#0a0f2a; border-radius:30px;"></canvas></div>
+    </div>
+
+    <!-- 生涯可视化模块 -->
+    <div id="career" class="module-panel">
+        <div class="card"><h2><i class="fas fa-chart-pie"></i> 生涯平衡轮 & 时间轴</h2></div>
+        <div class="card"><canvas id="radarCanvas" width="400" height="400" style="width:100%; max-width:320px; margin:0 auto; display:block;"></canvas><div id="radarSliders"></div></div>
+        <div class="card"><h3>主线任务</h3><div id="tasksList"></div><button id="addTaskBtn" class="btn-secondary">+ 新任务</button></div>
+        <div class="card"><h3>愿景板</h3><div id="visionBoard" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;"></div></div>
+    </div>
+
+    <!-- 断舍离 四象限 -->
+    <div id="declutter" class="module-panel">
+        <div class="card"><h2><i class="fas fa-layer-group"></i> 轻重缓急 · 四象限决策</h2></div>
+        <div class="quadrant-grid" id="quadrantGrid"></div>
+        <div class="card"><button id="clearTrivialBtn" class="btn-primary">🗑️ 一键清理第四象限</button><span id="savedSpan"> 累计节省127小时</span></div>
+    </div>
+
+    <!-- 后悔药模块 -->
+    <div id="regret" class="module-panel">
+        <div class="card"><h2><i class="fas fa-capsules"></i> 后悔药·时空消除剂</h2><p>和解遗憾，重新解读人生</p></div>
+        <div id="regretList"></div>
+        <div class="card"><h3>时空信箱</h3><textarea id="letterToPast" rows="2" placeholder="致过去的自己: " style="width:100%; background:#1e2a44; color:white; border-radius:16px; padding:10px;"></textarea><button id="saveLetterBtn" class="btn-secondary">保存信件</button><div id="lettersDisplay"></div></div>
+    </div>
+
+    <!-- 数字遗嘱模块 -->
+    <div id="will" class="module-panel">
+        <div class="card"><h2><i class="fas fa-robot"></i> Memora · 数字人格继承</h2><p>铸造AI分身 & 遗产清单</p></div>
+        <div class="card"><button id="simulateDataBtn" class="btn-primary">📀 模拟接入数据（铸造记忆）</button><div id="progressMsg"></div></div>
+        <div class="card"><h3>人格校准</h3><div id="personalityQuiz"></div><div id="personaTag"></div></div>
+        <div class="card"><h3>AI分身对话</h3><div id="chatArea" style="height:200px; overflow-y:auto; background:#0a0f2a; border-radius:20px; padding:12px;"></div><input type="text" id="chatInput" placeholder="问你的AI分身..." style="width:80%; padding:8px;"><button id="sendChatBtn">发送</button></div>
+        <div class="card"><h3>遗产清单 & 时间胶囊</h3><div id="legacyList"></div><button id="addCapsuleBtn" class="btn-secondary">+ 时间胶囊</button></div>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-item" data-module="dashboard"><i class="fas fa-home"></i><span>首页</span></button>
+    <button class="nav-item" data-module="relations"><i class="fas fa-users"></i><span>人际</span></button>
+    <button class="nav-item" data-module="career"><i class="fas fa-chart-line"></i><span>生涯</span></button>
+    <button class="nav-item" data-module="declutter"><i class="fas fa-trash-alt"></i><span>断舍离</span></button>
+    <button class="nav-item" data-module="regret"><i class="fas fa-capsules"></i><span>后悔药</span></button>
+    <button class="nav-item" data-module="will"><i class="fas fa-ghost"></i><span>遗嘱</span></button>
+</div>
+
+<script>
+    // ------------------- 全局存储 key -------------------
+    let relations = [
+        { name:"张三", type:"朋友", intimacy:85, lastContact:"2天前", status:"良好" },
+        { name:"李四", type:"同事", intimacy:60, lastContact:"1周前", status:"疏远中" },
+        { name:"王芳", type:"家人", intimacy:95, lastContact:"昨天", status:"亲密" },
+        { name:"赵老师", type:"导师", intimacy:70, lastContact:"3天前", status:"需要维护" }
+    ];
+    let tasks = [{ name:"学会编程", progress:80, deadline:"2025-12", done:false },{ name:"考过四级", progress:100, done:true },{ name:"找到实习", progress:20, deadline:"2026-06" }];
+    let visionItems = ["🏠买房","✈️环游世界","💻成为架构师","🎓考研成功","🎨学画画","💪健身达人"];
+    let quadrants = {
+        urgentImportant: ["明天交报告", "还信用卡"],
+        notUrgentImportant: ["健身", "学英语", "陪家人"],
+        urgentNotImportant: ["取快递", "回非紧急消息"],
+        notUrgentNotImportant: ["刷短视频", "整理旧照片"]
+    };
+    let regrets = [
+        { text:"2024年，没有好好准备考研", regretVal:80, healed:false, lesson:"" },
+        { text:"2025年，对朋友说了伤人的话", regretVal:90, healed:false, lesson:"" },
+        { text:"2024年，错过了奶奶的生日", regretVal:95, healed:false, lesson:"" }
+    ];
+    let pillsTaken = 3;
+    let savedHours = 127;
+    let capsules = [{ year:2030, message:"希望你已经自由" }];
+    let personalityAnswers = [0,0,0,0,0,0];
+    let personaDesc = "未校准";
+    let chatHistory = [{ sender:"ai", msg:"嘿，我是你的数字分身，基于你的人格数据为你答疑。" }];
+    
+    function saveAllData() {
+        localStorage.setItem("lifeos_relations", JSON.stringify(relations));
+        localStorage.setItem("lifeos_tasks", JSON.stringify(tasks));
+        localStorage.setItem("lifeos_vision", JSON.stringify(visionItems));
+        localStorage.setItem("lifeos_quadrants", JSON.stringify(quadrants));
+        localStorage.setItem("lifeos_regrets", JSON.stringify(regrets));
+        localStorage.setItem("lifeos_pillsTaken", pillsTaken);
+        localStorage.setItem("lifeos_savedHours", savedHours);
+        localStorage.setItem("lifeos_capsules", JSON.stringify(capsules));
+        localStorage.setItem("lifeos_personality", JSON.stringify(personalityAnswers));
+        updateDashboardUI();
+    }
+    function loadAllData() {
+        if(localStorage.getItem("lifeos_relations")) relations = JSON.parse(localStorage.getItem("lifeos_relations"));
+        if(localStorage.getItem("lifeos_tasks")) tasks = JSON.parse(localStorage.getItem("lifeos_tasks"));
+        if(localStorage.getItem("lifeos_vision")) visionItems = JSON.parse(localStorage.getItem("lifeos_vision"));
+        if(localStorage.getItem("lifeos_quadrants")) quadrants = JSON.parse(localStorage.getItem("lifeos_quadrants"));
+        if(localStorage.getItem("lifeos_regrets")) regrets = JSON.parse(localStorage.getItem("lifeos_regrets"));
+        if(localStorage.getItem("lifeos_pillsTaken")) pillsTaken = parseInt(localStorage.getItem("lifeos_pillsTaken"));
+        if(localStorage.getItem("lifeos_savedHours")) savedHours = parseInt(localStorage.getItem("lifeos_savedHours"));
+        if(localStorage.getItem("lifeos_capsules")) capsules = JSON.parse(localStorage.getItem("lifeos_capsules"));
+        if(localStorage.getItem("lifeos_personality")) personalityAnswers = JSON.parse(localStorage.getItem("lifeos_personality"));
+        updateDashboardUI();
+    }
+    function updateDashboardUI() {
+        document.getElementById("healthScore").innerText = Math.floor(relations.reduce((a,b)=>a+b.intimacy,0)/relations.length);
+        let comp = tasks.filter(t=>t.progress>=100).length;
+        let total = tasks.length;
+        document.getElementById("careerProgress").innerText = total?Math.floor(comp/total*100):0;
+        document.getElementById("savedHours").innerText = savedHours;
+        document.getElementById("pillsCount").innerText = pillsTaken;
+    }
+    // 渲染人际关系
+    function renderRelations() {
+        let html = `<ul style="list-style:none">`;
+        relations.forEach((r,idx)=>{
+            html += `<li style="display:flex; justify-content:space-between; margin-bottom:12px; background:#111a2e; padding:10px; border-radius:40px;">
+                        <span><strong>${r.name}</strong> (${r.type}) 亲密度${r.intimacy}% 最后联系:${r.lastContact}</span>
+                        <div><button class="btn-secondary" onclick="interact(${idx})">记录互动</button>
+                        <button class="btn-secondary" onclick="deleteRelation(${idx})">删除</button></div>
+                    </li>`;
+        });
+        html+=`</ul><button id="remindBtn" class="btn-secondary" onclick="alert('已添加待办：联系重要的人')">提醒联系疏远关系</button>`;
+        document.getElementById("relationListContainer").innerHTML = html;
+        drawStarMap();
+    }
+    window.interact = function(idx){
+        let r = relations[idx];
+        let newIntimacy = Math.min(100, r.intimacy+5);
+        r.intimacy = newIntimacy;
+        r.lastContact = "今天";
+        r.status = newIntimacy>80?"亲密":"良好";
+        saveAllData();
+        renderRelations();
+    };
+    window.deleteRelation = function(idx){
+        relations.splice(idx,1);
+        saveAllData();
+        renderRelations();
+    };
+    function drawStarMap(){
+        let canvas = document.getElementById("starMapCanvas");
+        if(!canvas) return;
+        let ctx = canvas.getContext("2d");
+        canvas.width=300; canvas.height=300;
+        ctx.fillStyle="#0a0f2a";
+        ctx.fillRect(0,0,300,300);
+        relations.forEach((r,i)=>{
+            let angle = (i/relations.length)*Math.PI*2;
+            let rad = (r.intimacy/100)*120+20;
+            let x = 150+Math.cos(angle)*rad;
+            let y = 150+Math.sin(angle)*rad;
+            ctx.beginPath();
+            ctx.arc(x,y,8,0,2*Math.PI);
+            ctx.fillStyle=`rgba(0,212,255,${r.intimacy/100})`;
+            ctx.fill();
+            ctx.fillStyle="white";
+            ctx.font="10px Inter";
+            ctx.fillText(r.name,x-12,y-8);
+        });
+    }
+    // 生涯平衡轮雷达图
+    let dims = [8,5,7,4,6,7];
+    function renderRadar(){
+        let canvas = document.getElementById("radarCanvas");
+        if(!canvas) return;
+        let ctx = canvas.getContext("2d");
+        canvas.width=400; canvas.height=400;
+        let values = dims;
+        let angleStep = (Math.PI*2)/6;
+        ctx.clearRect(0,0,400,400);
+        // 画网格
+        for(let level=1; level<=5; level++){
+            let r = level*60;
+            ctx.beginPath();
+            for(let i=0;i<=6;i++){
+                let angle = i*angleStep;
+                let x=200+Math.cos(angle)*r;
+                let y=200+Math.sin(angle)*r;
+                if(i===0) ctx.moveTo(x,y);
+                else ctx.lineTo(x,y);
+            }
+            ctx.closePath();
+            ctx.strokeStyle="#3a4a7a";
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        for(let i=0;i<6;i++){
+            let val = values[i]/10;
+            let r = val*280;
+            let angle = i*angleStep;
+            let x=200+Math.cos(angle)*r;
+            let y=200+Math.sin(angle)*r;
+            if(i===0) ctx.moveTo(x,y);
+            else ctx.lineTo(x,y);
+        }
+        ctx.fillStyle = "#00d4ff80";
+        ctx.fill();
+    }
+    function renderTasks(){
+        let html = "";
+        tasks.forEach((t,i)=>{
+            html += `<div>${t.name} 进度${t.progress}% ${t.done?"✓完成":""}<button onclick="updateTask(${i})">更新进度+20</button></div>`;
+        });
+        document.getElementById("tasksList").innerHTML = html;
+    }
+    window.updateTask = function(idx){
+        tasks[idx].progress = Math.min(100, tasks[idx].progress+20);
+        if(tasks[idx].progress>=100) tasks[idx].done=true;
+        saveAllData(); renderTasks();
+    };
+    function renderVision(){
+        let vhtml = "";
+        visionItems.forEach((v,i)=>{
+            vhtml+=`<div class="glass" style="padding:12px;text-align:center">${v}<br><button onclick="editVision(${i})">✏️</button></div>`;
+        });
+        document.getElementById("visionBoard").innerHTML = vhtml;
+    }
+    window.editVision = function(idx){
+        let newVal = prompt("修改愿景", visionItems[idx]);
+        if(newVal) visionItems[idx]=newVal;
+        saveAllData(); renderVision();
+    };
+    function renderQuadrants(){
+        let qhtml = `<div class="quadrant"><h3>🔥重要紧急</h3>${quadrants.urgentImportant.map(t=>`<div class="task-item">${t} <button onclick="moveTask('urgentImportant','${t}')">→</button></div>`).join("")}</div>
+        <div class="quadrant"><h3>📌重要不紧急</h3>${quadrants.notUrgentImportant.map(t=>`<div class="task-item">${t}<button onclick="moveTask('notUrgentImportant','${t}')">→</button></div>`).join("")}</div>
+        <div class="quadrant"><h3>⚡紧急不重要</h3>${quadrants.urgentNotImportant.map(t=>`<div class="task-item">${t}<button onclick="moveTask('urgentNotImportant','${t}')">→</button></div>`).join("")}</div>
+        <div class="quadrant"><h3>🗑️不重要不紧急</h3>${quadrants.notUrgentNotImportant.map(t=>`<div class="task-item">${t}<button onclick="moveTask('notUrgentNotImportant','${t}')">→</button></div>`).join("")}</div>`;
+        document.getElementById("quadrantGrid").innerHTML = qhtml;
+    }
+    window.moveTask = function(from, task){
+        let idx = quadrants[from].indexOf(task);
+        if(idx!==-1) quadrants[from].splice(idx,1);
+        let to = prompt("移动到: 1重要紧急 2重要不紧急 3紧急不重要 4不重要不紧急","2");
+        if(to==="1") quadrants.urgentImportant.push(task);
+        else if(to==="2") quadrants.notUrgentImportant.push(task);
+        else if(to==="3") quadrants.urgentNotImportant.push(task);
+        else if(to==="4") quadrants.notUrgentNotImportant.push(task);
+        saveAllData(); renderQuadrants();
+    };
+    function renderRegrets(){
+        let regHtml = "";
+        regrets.forEach((r,idx)=>{
+            if(!r.healed){
+                regHtml+=`<div class="card">😞 ${r.text} 后悔值${r.regretVal}% <button onclick="healRegret(${idx})">💊服用后悔药</button></div>`;
+            } else {
+                regHtml+=`<div class="card">✅ 已和解: ${r.text} 学到:${r.lesson}</div>`;
+            }
+        });
+        document.getElementById("regretList").innerHTML = regHtml;
+    }
+    window.healRegret = function(idx){
+        if(pillsTaken<=0){ alert("后悔药次数已用完(最多3次)"); return; }
+        let lesson = prompt("你从这次遗憾中学到了什么？","珍惜当下");
+        regrets[idx].healed = true;
+        regrets[idx].regretVal = Math.floor(regrets[idx].regretVal*0.4);
+        regrets[idx].lesson = lesson;
+        pillsTaken--;
+        saveAllData();
+        renderRegrets();
+        updateDashboardUI();
+    };
+    function renderPersonality(){
+        let qList = ["面对冲突?","社交偏好?","决策风格?","表达方式?","价值观?","希望被记住?"];
+        let html = "";
+        qList.forEach((q,i)=> {
+            html += `<div>${q} <select id="p_${i}"><option value="0">A型</option><option value="1">B型</option><option value="2">C型</option></select></div>`;
+        });
+        html+=`<button id="savePersonaBtn">保存人格</button>`;
+        document.getElementById("personalityQuiz").innerHTML = html;
+        document.getElementById("savePersonaBtn").onclick=()=>{
+            for(let i=0;i<6;i++) personalityAnswers[i]=parseInt(document.getElementById(`p_${i}`).value);
+            let tags = ["理性","感性","幽默","直率"];
+            personaDesc = tags[personalityAnswers[0]%4]+" · "+tags[personalityAnswers[2]%4];
+            document.getElementById("personaTag").innerHTML = `人格画像: ${personaDesc}`;
+            saveAllData();
+        };
+    }
+    function renderChat(){
+        let chatDiv = document.getElementById("chatArea");
+        chatDiv.innerHTML = chatHistory.map(c=>`<div><strong>${c.sender==="ai"?"AI分身":"你"}:</strong> ${c.msg}</div>`).join("");
+    }
+    document.getElementById("sendChatBtn")?.addEventListener("click",()=>{
+        let inp = document.getElementById("chatInput");
+        let msg = inp.value;
+        if(!msg) return;
+        chatHistory.push({sender:"user", msg:msg});
+        let reply = "根据你的人格，我的建议是: "+ (personaDesc.includes("幽默")?"幽默点看，别太焦虑~":"理性分析，优先排序。");
+        chatHistory.push({sender:"ai", msg:reply});
+        renderChat();
+        inp.value="";
+    });
+    function renderLegacy(){
+        let legHtml = `<ul>遗产: 📜给未来的信、🎥未发表Vlog、🎵秘密歌单</ul><h4>时间胶囊</h4>`;
+        capsules.forEach(c=>{ legHtml+=`<div>📦 ${c.year}年开启: ${c.message}</div>`; });
+        document.getElementById("legacyList").innerHTML = legHtml;
+    }
+    document.getElementById("addCapsuleBtn")?.addEventListener("click",()=>{
+        let year = prompt("设定开启年份",2030);
+        let msg = prompt("胶囊留言");
+        if(year && msg) capsules.push({year:parseInt(year), message:msg});
+        saveAllData(); renderLegacy();
+    });
+    document.getElementById("simulateDataBtn")?.addEventListener("click",()=>{
+        document.getElementById("progressMsg").innerHTML = "模拟数据接入中...铸造完成！情绪饼图: 积极58% 消极22% 中性20%";
+    });
+    document.getElementById("clearTrivialBtn")?.addEventListener("click",()=>{
+        let removed = quadrants.notUrgentNotImportant.length;
+        savedHours += removed*2;
+        quadrants.notUrgentNotImportant = [];
+        saveAllData();
+        renderQuadrants();
+        document.getElementById("savedSpan").innerText = `累计节省${savedHours}小时`;
+        updateDashboardUI();
+    });
+    document.getElementById("addRelationBtn")?.addEventListener("click",()=>{
+        let name = prompt("姓名"); let type=prompt("关系类型"); let init=parseInt(prompt("亲密度0-100",50));
+        relations.push({name,type,intimacy:init,lastContact:"今天",status:"新关系"});
+        saveAllData(); renderRelations();
+    });
+    document.getElementById("genReportBtn")?.addEventListener("click",()=>{
+        alert("关系报告: 与家人最亲密，朋友间需加强联系。");
+    });
+    // 初始化渲染
+    function init(){
+        loadAllData();
+        renderRelations();
+        renderRadar(); renderTasks(); renderVision(); renderQuadrants(); renderRegrets(); renderPersonality(); renderChat(); renderLegacy();
+        // 导航事件
+        document.querySelectorAll(".nav-item").forEach(btn=>{
+            btn.addEventListener("click",()=>{
+                let mod = btn.getAttribute("data-module");
+                document.querySelectorAll(".module-panel").forEach(pan=>pan.classList.remove("active-panel"));
+                document.getElementById(mod).classList.add("active-panel");
+                document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+                btn.classList.add("active");
+                if(mod==="career") renderRadar();
+                if(mod==="relations") drawStarMap();
+            });
+        });
+        document.querySelectorAll("[data-nav]").forEach(btn=>{
+            btn.addEventListener("click",(e)=>{
+                let mod = btn.getAttribute("data-nav");
+                document.querySelectorAll(".module-panel").forEach(pan=>pan.classList.remove("active-panel"));
+                document.getElementById(mod).classList.add("active-panel");
+                document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+                if(mod==="relations") drawStarMap();
+            });
+        });
+    }
+    init();
+</script>
+</body>
+</html>
